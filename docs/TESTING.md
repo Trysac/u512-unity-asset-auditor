@@ -3,34 +3,27 @@
 ## Running
 
 ```sh
-dotnet test Library.sln                # xUnit and FsCheck tests
-dotnet run --project scripts/Check --  # every gate, as CI and the factory run it
+dotnet test Library.sln                # xUnit tests
+dotnet run --project scripts/Check --  # the gates
 ```
+
+## Test files
+
+Tests live in `tests/`, namespace `Trysac.UnityAssetAuditor.Tests`:
+
+- `TextureAuditTests.cs`: `TEXTURE_TOO_LARGE` at 4096 against the default limit 2048, no finding at 2048, and `TEXTURE_UNCOMPRESSED` for `textureCompression: 0`.
+- `ReferenceAuditTests.cs`: `BROKEN_REFERENCE` with file and line, the built-in GUIDs being ignored, and `DUPLICATE_GUID` naming both paths.
+- `ReferenceOracleTests.cs`: property-style checks against a seeded generator oracle; no FsCheck dependency.
+- `IgnoreAndOptionsTests.cs`: ignore file, `IgnoredGuids`, option validation and the file size limit.
+- `OutputTests.cs`: text and JSON formatting and byte-identical output across runs.
+- `ExceptionTests.cs`: `AssetAuditorException` codes and message truncation.
+- `CliTests.cs`: `AssetAuditorCli.Run` exit codes 0, 1 and 2 and the messages on standard error.
+- `CliProcessTests.cs`: starts the CLI as a separate process on a fixture project and checks that the output contains `TEXTURE_TOO_LARGE` and the exit code is 1.
+- `StartupHook.cs`: the .NET startup hook that routes the child process to `Program.Main`.
+- `TempProject.cs` and `Fixtures.cs`: helpers that create temporary Unity-style projects.
 
 ## Policy
 
-- Line coverage of the library (measured by coverlet) must stay at or above 80 %; the gate fails
-  below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`Assert.Throws`) and their messages.
-- Property tests (FsCheck `[Property]`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
+- Tests exercise the public API and assert returned values, thrown exceptions and their codes.
 - Tests are deterministic: no network, no wall clock, no dependence on test order.
-
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `[Trait("Category", "conformance")]`; the tests gate filters the trait out
-  (`Category!=conformance`) unless `scripts/Check` runs with `FABRICA_CI=1`, while the lint gate
-  always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools
-  are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests return early with a clear message when their tool is
-  missing.
-
-## Layout
-
-Tests live in `tests/` in the namespace `Trysac.UnityAssetAuditor.Tests`, one `*Tests.cs` class per
-area. Fixtures and golden files go in `tests/fixtures/` and are copied next to the test assembly
-(read them from `AppContext.BaseDirectory`).
+- Each bug fix starts with a failing test that reproduces it.
