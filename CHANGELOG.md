@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add `AssetAuditor.Audit`, `AuditOptions`, `Finding` and the `unity-asset-auditor` command to audit Unity text assets for oversized or uncompressed textures, broken GUID references and duplicate GUIDs, with text and JSON output.
 - Initial project structure from the factory utility template.
