@@ -81,14 +81,10 @@ public sealed class CliTests
     [Fact]
     public void FollowsTheSpecifiedCommandLiterals()
     {
-        const string usage = "unity-asset-auditor <path> --format text|json";
-        const string scope = "Assets/**";
         const string message = "error: no Assets folder in <path>";
         using var project = new TempProject();
         project.Write("Assets/sub/ok.png.meta", Fixtures.TextureMeta(Fixtures.GuidA, 2048, 1));
         Assert.Empty(AssetAuditor.Audit(project.Root));
-        Assert.Contains("<path>", usage, StringComparison.Ordinal);
-        Assert.StartsWith("Assets/", scope, StringComparison.Ordinal);
         using var empty = new TempProject();
         var result = Run([empty.Root]);
         Assert.Equal(message.Replace("<path>", empty.Root, StringComparison.Ordinal) + "\n", result.Err);
