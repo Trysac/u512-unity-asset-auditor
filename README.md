@@ -40,6 +40,8 @@ Console.Write(AssetAuditor.ToText(findings));
 | `SKIPPED_BINARY` | a scene, prefab, asset or material is binary-serialized and was not audited |
 | `SKIPPED_TOO_LARGE` | a file is above `AuditOptions.MaxFileBytes` and was not read |
 
+While a `.meta` file is skipped for size, its GUID is unknown, so `BROKEN_REFERENCE` is not reported for the whole project.
+
 The built-in GUIDs `0000000000000000e000000000000000` and `0000000000000000f000000000000000` are never reported. GUIDs that belong to packages can be listed, one per line with `#` comments, in `.unity-asset-auditor-ignore` in the project root, in the file named by `AuditOptions.IgnoreFile`, or in `AuditOptions.IgnoredGuids`. The ignore list affects `BROKEN_REFERENCE` only.
 
 Limits: a project with more files than `MaxFiles` raises `TOO_MANY_FILES`; directory depth is limited to 64; symbolic links are not followed.
