@@ -160,6 +160,18 @@ public sealed class ReferenceAuditTests
     }
 
     [Fact]
+    public void SkippedOversizedMetaSaysBrokenReferencesAreNotChecked()
+    {
+        using var project = new TempProject();
+        project.Write("Assets/big.png.meta", Fixtures.PlainMeta(Fixtures.GuidA) + "# " + new string('x', 1000) + "\n");
+        project.Write("Assets/scene.unity", Fixtures.Scene(Fixtures.GuidMissing));
+        var findings = AssetAuditor.Audit(project.Root, new AuditOptions { MaxFileBytes = 300 });
+        var skipped = Assert.Single(findings);
+        Assert.Equal("SKIPPED_TOO_LARGE", skipped.Code);
+        Assert.Contains("BROKEN_REFERENCE is not checked", skipped.Message);
+    }
+
+    [Fact]
     public void OrdersFindingsByPathThenCode()
     {
         using var project = new TempProject();

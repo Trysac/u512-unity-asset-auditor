@@ -357,11 +357,13 @@ public static partial class AssetAuditor
 
     private static Finding SkippedTooLarge(SourceFile file, AuditOptions settings)
     {
-        return new Finding(
-            FindingCodes.SkippedTooLarge,
-            file.Path,
-            null,
-            "file is larger than " + settings.MaxFileBytes.ToString(CultureInfo.InvariantCulture) + " bytes, not audited");
+        var message = "file is larger than " + settings.MaxFileBytes.ToString(CultureInfo.InvariantCulture) + " bytes, not audited";
+        if (file.Path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+        {
+            message += "; BROKEN_REFERENCE is not checked while a .meta file is skipped";
+        }
+
+        return new Finding(FindingCodes.SkippedTooLarge, file.Path, null, message);
     }
 
     private static void AuditMeta(SourceFile file, AuditOptions settings, Dictionary<string, List<string>> declared, List<Finding> findings)
