@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Trysac.UnityAssetAuditor;
 
@@ -98,6 +99,11 @@ public static class AssetAuditorCli
                 : "error: " + ex.Message + "\n");
             return ExitError;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or RegexMatchTimeoutException)
+        {
+            error.Write("error: " + ex.GetType().Name + ": " + ex.Message + "\n");
+            return ExitError;
+        }
     }
 
     private static Parsed Parse(IReadOnlyList<string> args)
@@ -144,6 +150,10 @@ public static class AssetAuditorCli
                 }
                 i++;
                 value = args[i];
+                if (value.StartsWith("--", StringComparison.Ordinal))
+                {
+                    return Fail(name + " needs a value");
+                }
             }
 
             if (name == "--format")

@@ -121,4 +121,25 @@ public sealed class CliReportTests
         using var error = new StringWriter();
         Assert.Throws<ArgumentNullException>(() => AssetAuditorCli.Run([], output, error, null!));
     }
+
+    [Theory]
+    [InlineData("--format", "--limits")]
+    [InlineData("--limits", "--format")]
+    [InlineData("--ignore-file", "--format")]
+    public void AnOptionIsNeverTakenAsTheValueOfAnotherOption(string first, string second)
+    {
+        using var project = new TempProject();
+        project.Write("Assets/a.mat", "m_Name: a\n");
+        var result = Run(project.Root, first, second, "json");
+        Assert.Equal(2, result.Code);
+        Assert.Contains(first + " needs a value", result.Err, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnInvalidPathEndsWithExitCodeTwo()
+    {
+        var result = Run("bad\0path");
+        Assert.Equal(2, result.Code);
+        Assert.StartsWith("error: ", result.Err, StringComparison.Ordinal);
+    }
 }

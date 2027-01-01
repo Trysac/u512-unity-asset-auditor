@@ -28,6 +28,14 @@ public static class AssetAuditor
         ReturnSpecialDirectories = false,
     };
 
+    // A package embedded as a link or junction directly under Packages is still a package for Unity.
+    private static readonly EnumerationOptions LinkedPackageOptions = new()
+    {
+        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
+        IgnoreInaccessible = false,
+        ReturnSpecialDirectories = false,
+    };
+
     private static readonly HashSet<string> BuiltInGuids = new(StringComparer.Ordinal)
     {
         "0000000000000000e000000000000000",
@@ -326,7 +334,7 @@ public static class AssetAuditor
     }
 
     // EnumerationOptions.MaxRecursionDepth does not exist in netstandard2.1, so the depth limit is applied here.
-    private static IEnumerable<string> Walk(string root)
+    private static IEnumerable<string> Walk(string root, bool followFirstLevelLinks = false)
     {
         var pending = new Stack<(string Directory, int Depth)>();
         pending.Push((root, 0));
@@ -341,7 +349,8 @@ public static class AssetAuditor
             {
                 continue;
             }
-            foreach (var child in Directory.EnumerateDirectories(directory, "*", WalkOptions))
+            var childOptions = followFirstLevelLinks && depth == 0 ? LinkedPackageOptions : WalkOptions;
+            foreach (var child in Directory.EnumerateDirectories(directory, "*", childOptions))
             {
                 pending.Push((child, depth + 1));
             }
@@ -375,7 +384,7 @@ public static class AssetAuditor
             }
             try
             {
-                foreach (var full in Walk(directory))
+                foreach (var full in Walk(directory, followFirstLevelLinks: true))
                 {
                     if (!full.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
                     {

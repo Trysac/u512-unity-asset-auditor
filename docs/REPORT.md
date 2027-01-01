@@ -1,6 +1,6 @@
 # tool-report.v1 output
 
-`unity-asset-auditor <path> --format json` writes one JSON document that follows `schemas/c5-tool-report.v1.schema.json`. The tests check the output against that file with a small validator kept in `tests/SchemaValidator.cs`.
+`unity-asset-auditor <path> --format json` writes one JSON document that follows `schemas/c5-tool-report.v1.schema.json`. The tests check the output against that file with a small validator kept in `tests/SchemaValidator.cs`. The schema is an unmodified copy of the shared contract (SHA-256 `f02112787ac614e62a795cd60e159a6399c6a4866e74eb1d4458455fc00cd3a2`).
 
 | Key | Content |
 |---|---|

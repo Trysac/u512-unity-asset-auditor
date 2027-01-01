@@ -19,7 +19,6 @@ Tests live in `tests/`, namespace `Trysac.UnityAssetAuditor.Tests`:
 - `ExceptionTests.cs`: `AssetAuditorException` codes and message truncation.
 - `CliTests.cs`: `AssetAuditorCli.Run` exit codes 0, 1 and 2 and the messages on standard error.
 - `CliProcessTests.cs`: starts the CLI as a separate process on a fixture project and checks that the output contains `TEXTURE_TOO_LARGE` and the exit code is 1.
-- `StartupHook.cs`: the .NET startup hook that routes the child process to `Program.Main`.
 - `TempProject.cs` and `Fixtures.cs`: helpers that create temporary Unity-style projects.
 
 ## Policy

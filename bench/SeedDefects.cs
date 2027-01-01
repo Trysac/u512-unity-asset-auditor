@@ -17,7 +17,7 @@ namespace Trysac.UnityAssetAuditor.Bench
     {
         private const string Folder = "Assets/SeededDefects";
         private const string BrokenGuid = "deadbeefdeadbeefdeadbeefdeadbeef";
-        private const string PackageAsset = "Packages/com.unity.ugui/Runtime/UI/Core/Image.cs";
+        private const string PackageAsset = "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs";
 
         [MenuItem("Tools/Unity Asset Auditor/Seed Defects")]
         public static void Run()

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Xunit;
 
 namespace Trysac.UnityAssetAuditor.Tests;
@@ -35,6 +36,44 @@ public sealed class PackageGuidTests
         project.Write("Assets/a.mat", Material(CacheGuid));
         project.Write("Library/PackageCache/com.unity.ugui@2.0.0/Runtime/UI/Core/Image.cs.meta", Meta(CacheGuid));
         Assert.Empty(AssetAuditor.Audit(project.Root));
+    }
+
+    [Fact]
+    public void AGuidDeclaredInALinkedPackageIsNotBroken()
+    {
+        using var project = new TempProject();
+        using var shared = new TempProject();
+        project.Write("Assets/a.mat", Material(PackageGuid));
+        project.Write("Packages/manifest.json", "{}");
+        shared.Write("Runtime/A.cs.meta", Meta(PackageGuid));
+        var link = Path.Combine(project.Root, "Packages", "com.example.linked");
+        CreateDirectoryLink(link, shared.Root);
+        try
+        {
+            Assert.Empty(AssetAuditor.Audit(project.Root));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
+
+    // A junction needs no privilege on Windows; a symbolic link does.
+    private static void CreateDirectoryLink(string link, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(link, target);
+            return;
+        }
+        var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var argument in new[] { "/c", "mklink", "/J", link, target })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
     }
 
     [Fact]

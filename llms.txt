@@ -8,6 +8,8 @@
 - [Architecture](docs/ARCHITECTURE.md): flow and design of the library
 - [Testing](docs/TESTING.md): how to run and what the tests cover
 - [Security](docs/SECURITY.md): threat model and limits
+- [Report](docs/REPORT.md): the `tool-report.v1` JSON written by the console project in `cli/`
+- [Limitations](docs/LIMITATIONS.md): what the auditor does not read
 
 ## Optional
 
