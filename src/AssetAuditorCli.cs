@@ -24,9 +24,9 @@ public static class AssetAuditorCli
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
     {
-        ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
+        Guard.NotNull(args, nameof(args));
+        Guard.NotNull(output, nameof(output));
+        Guard.NotNull(error, nameof(error));
 
         var parsed = Parse(args);
         if (parsed.Help)
