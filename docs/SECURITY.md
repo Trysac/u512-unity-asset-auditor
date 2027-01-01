@@ -9,7 +9,7 @@ Defended:
 - **Untrusted input**: options and GUID strings are validated; invalid values raise `AssetAuditorException` with a stable code (`INVALID_OPTIONS`, `INVALID_IGNORE_FILE`, `IGNORE_FILE_NOT_FOUND`, `IGNORE_FILE_TOO_LARGE`).
 - **Oversized input**: files above `MaxFileBytes` are not read and are reported as `SKIPPED_TOO_LARGE`; the ignore file is subject to the same limit; more than `MaxFiles` files raises `TOO_MANY_FILES`.
 - **Deep trees**: directory recursion is limited to 64 levels.
-- **Links and hidden entries**: reparse points (symbolic links) and hidden or system entries are skipped; entries starting with `.` or ending with `~` are skipped as Unity does.
+- **Links and hidden entries**: reparse points (symbolic links) and hidden or system entries are skipped, except a linked package directly under `Packages` or `Library/PackageCache`, whose `.meta` files are read for their GUIDs; entries starting with `.` or ending with `~` are skipped as Unity does.
 - **Regular expression cost**: all patterns are anchored or bounded and have a 2000 ms match timeout.
 - **Silent false negatives**: binary-serialized files and oversized files are reported as skipped findings, not as clean.
 

@@ -27,6 +27,9 @@ at the first failure.
 | Path | Content |
 |---|---|
 | `src/` | The library (`Library.csproj`, assembly `Trysac.UnityAssetAuditor`); its public types are the public API. |
+| `cli/` | The console project (`Cli.csproj`) with the entry point. |
+| `bench/` | Unity editor script that seeds defects and the expected findings (not compiled by dotnet). |
+| `schemas/` | The shared report schema, an unmodified copy. |
 | `tests/` | xUnit tests (`*Tests.cs`) and FsCheck property tests (`Library.Tests.csproj`). |
 | `tests/fixtures/` | Optional fixtures and golden files used by tests (copied next to the test assembly). |
 | `scripts/` | The single definition of the quality gates (`Check/`) and the factory's dependency tool. |

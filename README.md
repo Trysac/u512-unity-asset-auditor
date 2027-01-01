@@ -44,26 +44,24 @@ While a `.meta` file is skipped for size, its GUID is unknown, so `BROKEN_REFERE
 
 The built-in GUIDs `0000000000000000e000000000000000` and `0000000000000000f000000000000000` are never reported. GUIDs that belong to packages can be listed, one per line with `#` comments, in `.unity-asset-auditor-ignore` in the project root, in the file named by `AuditOptions.IgnoreFile`, or in `AuditOptions.IgnoredGuids`. The ignore list affects `BROKEN_REFERENCE` only.
 
-Limits: a project with more files than `MaxFiles` raises `TOO_MANY_FILES`; directory depth is limited to 64; symbolic links are not followed.
+Limits: a project with more files than `MaxFiles` raises `TOO_MANY_FILES`; directory depth is limited to 64; links are not followed, except a linked package directly under `Packages`.
 
 ## Command line
 
-The library project builds the command when its output type is set to an executable:
-
 ```
-dotnet build src/Library.csproj -c Cli -p:OutputType=Exe -p:UseAppHost=false -o out
-dotnet out/Trysac.UnityAssetAuditor.dll <path> --format text|json [--max-texture-size <pixels>] [--ignore-file <file>]
+dotnet run --project cli -- <path> --format text|json [--max-texture-size <pixels>] [--ignore-file <file>] [--limits <file>]
 ```
 
-Exit code 0 means no findings, 1 means findings, 2 means an error. When `<path>` has no `Assets` folder, standard error gets `error: no Assets folder in <path>`.
+`--format json` writes a `tool-report.v1` document, described in [docs/REPORT.md](docs/REPORT.md). Exit code 0 means no error finding, 1 means at least one error finding, 2 means a usage or configuration error, 3 means `Assets` has no file to examine. When `<path>` has no `Assets` folder, standard error gets `error: no Assets folder in <path>`.
 
-There is no separate console project: the entry point is `Trysac.UnityAssetAuditor.Program.Main` inside the library. The test suite starts it as a separate process through a .NET startup hook (`tests/StartupHook.cs`) and checks output and exit code.
+Texture settings are read per block of `platformSettings` and every finding names the platform. A GUID declared under `Packages` or `Library/PackageCache` is not a broken reference.
 
 ## Limitations
 
-- Tested on hand-written fixture files in Unity text format, not inside the Unity editor.
+- The unit tests use hand-written files. The auditor was also run on a project generated and imported by Unity 6000.3.27f1 with `bench/SeedDefects.cs`: it reported exactly the four seeded defects of `bench/expected.json` and nothing on the material that references an official package.
+- Open the project in Unity once before the audit: without `Library/PackageCache`, references to official packages are reported as broken.
 - Binary-serialized files are reported as skipped, never as clean.
-- Texture settings are read from `maxTextureSize` and `textureCompression` lines of any `.meta`; platform overrides are not interpreted.
+- Flow-style `platformSettings` and other formats that are not read are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 - Folders and files starting with `.` or ending with `~` are skipped, as Unity does.
 - Out of scope: editor windows, changing assets, reading pixels.
 
