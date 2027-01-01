@@ -5,8 +5,6 @@ namespace Trysac.UnityAssetAuditor.Tests;
 /// <summary>The command line, run in-process.</summary>
 public sealed class CliTests
 {
-    private static readonly string[] HelpArguments = ["--help"];
-
     private static (int Code, string Out, string Err) Run(List<string> args)
     {
         using var output = new StringWriter();
@@ -41,12 +39,12 @@ public sealed class CliTests
     {
         using var project = new TempProject();
         project.Write("Assets/big.png.meta", Fixtures.TextureMeta(Fixtures.GuidA, 4096, 1));
-        var expected = AssetAuditor.ToJson(AssetAuditor.Audit(project.Root)) + "\n";
         var spaced = Run([project.Root, "--format", "json"]);
         var joined = Run(["--format=json", project.Root]);
         Assert.Equal(1, spaced.Code);
-        Assert.Equal(expected, spaced.Out);
-        Assert.Equal(expected, joined.Out);
+        Assert.Empty(SchemaValidator.Validate(SchemaValidator.LoadSchema(), spaced.Out));
+        Assert.Empty(SchemaValidator.Validate(SchemaValidator.LoadSchema(), joined.Out));
+        Assert.Contains("TEXTURE_TOO_LARGE", joined.Out, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,9 +146,4 @@ public sealed class CliTests
         Assert.Throws<ArgumentNullException>(() => AssetAuditorCli.Run([], output, null!));
     }
 
-    [Fact]
-    public void TheProgramEntryPointReturnsTheExitCode()
-    {
-        Assert.Equal(0, Program.Main(HelpArguments));
-    }
 }

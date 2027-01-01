@@ -56,7 +56,8 @@ public sealed class TextureAuditTests
             "fileFormatVersion: 2\nguid: 0123456789abcdef0123456789abcdef\nTextureImporter:\n  platformSettings:\n  - buildTarget: DefaultTexturePlatform\n    maxTextureSize: 4096\n  - buildTarget: Standalone\n    maxTextureSize: 8192\n");
         var finding = Assert.Single(AssetAuditor.Audit(project.Root));
         Assert.Equal((int?)6, finding.Line);
-        Assert.Contains("8192", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("4096", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("platform DefaultTexturePlatform", finding.Message, StringComparison.Ordinal);
     }
 
     [Fact]
