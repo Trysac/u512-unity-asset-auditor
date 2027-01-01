@@ -60,6 +60,6 @@ public sealed class AssetAuditorException : Exception
         }
         return message.Length <= MaxMessageLength
             ? message
-            : string.Concat(message.AsSpan(0, MaxMessageLength - 3), "...");
+            : message[..(MaxMessageLength - 3)] + "...";
     }
 }

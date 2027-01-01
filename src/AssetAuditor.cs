@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace Trysac.UnityAssetAuditor;
 
 /// <summary>Audits a Unity project from its text files, without the Unity editor.</summary>
-public static partial class AssetAuditor
+public static class AssetAuditor
 {
     /// <summary>Name of the ignore file looked up in the project root.</summary>
     public const string DefaultIgnoreFileName = ".unity-asset-auditor-ignore";
@@ -40,7 +40,7 @@ public static partial class AssetAuditor
     /// <exception cref="AssetAuditorException">The project has no Assets folder, an option or the ignore file is invalid, a limit is exceeded or a file cannot be read.</exception>
     public static IReadOnlyList<Finding> Audit(string projectPath, AuditOptions? options = null)
     {
-        ArgumentNullException.ThrowIfNull(projectPath);
+        Guard.NotNull(projectPath, nameof(projectPath));
         var settings = options ?? new AuditOptions();
         ValidateOptions(settings);
         if (string.IsNullOrWhiteSpace(projectPath) || !Directory.Exists(Path.Combine(projectPath, "Assets")))
@@ -99,7 +99,7 @@ public static partial class AssetAuditor
     /// <exception cref="ArgumentNullException"><paramref name="findings"/> is null.</exception>
     public static string ToJson(IEnumerable<Finding> findings)
     {
-        ArgumentNullException.ThrowIfNull(findings);
+        Guard.NotNull(findings, nameof(findings));
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
@@ -133,7 +133,7 @@ public static partial class AssetAuditor
     /// <exception cref="ArgumentNullException"><paramref name="findings"/> is null.</exception>
     public static string ToText(IEnumerable<Finding> findings)
     {
-        ArgumentNullException.ThrowIfNull(findings);
+        Guard.NotNull(findings, nameof(findings));
         var builder = new StringBuilder();
         var count = 0;
         foreach (var finding in findings)
@@ -154,14 +154,20 @@ public static partial class AssetAuditor
         return builder.ToString();
     }
 
-    [GeneratedRegex(@"^guid:[ \t]*(?<g>[0-9a-fA-F]{32})[ \t]*(?:#.*)?$", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
-    private static partial Regex MetaGuidLine();
+    private static readonly Regex MetaGuidLine = new(
+        @"^guid:[ \t]*(?<g>[0-9a-fA-F]{32})[ \t]*(?:#.*)?$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled,
+        TimeSpan.FromMilliseconds(RegexTimeoutMilliseconds));
 
-    [GeneratedRegex(@"^\s*(?:-\s+)?(?<key>maxTextureSize|textureCompression):[ \t]*(?<value>-?[0-9]{1,18})[ \t]*$", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
-    private static partial Regex TextureSettingLine();
+    private static readonly Regex TextureSettingLine = new(
+        @"^\s*(?:-\s+)?(?<key>maxTextureSize|textureCompression):[ \t]*(?<value>-?[0-9]{1,18})[ \t]*$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled,
+        TimeSpan.FromMilliseconds(RegexTimeoutMilliseconds));
 
-    [GeneratedRegex(@"(?<![A-Za-z0-9_])guid:[ \t]*(?<g>[0-9a-fA-F]{32})(?![0-9a-fA-F])", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
-    private static partial Regex GuidReference();
+    private static readonly Regex GuidReference = new(
+        @"(?<![A-Za-z0-9_])guid:[ \t]*(?<g>[0-9a-fA-F]{32})(?![0-9a-fA-F])",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled,
+        TimeSpan.FromMilliseconds(RegexTimeoutMilliseconds));
 
     private static void ValidateOptions(AuditOptions settings)
     {
@@ -265,8 +271,6 @@ public static partial class AssetAuditor
         var assetsDirectory = Path.Combine(projectRoot, "Assets");
         var enumeration = new EnumerationOptions
         {
-            RecurseSubdirectories = true,
-            MaxRecursionDepth = MaxDirectoryDepth,
             AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint,
             IgnoreInaccessible = false,
             ReturnSpecialDirectories = false,
@@ -274,7 +278,7 @@ public static partial class AssetAuditor
         var files = new List<SourceFile>();
         try
         {
-            foreach (var full in Directory.EnumerateFiles(assetsDirectory, "*", enumeration))
+            foreach (var full in Walk(assetsDirectory, enumeration))
             {
                 var relative = Path.GetRelativePath(projectRoot, full).Replace('\\', '/');
                 if (IsHiddenByUnity(relative))
@@ -294,6 +298,29 @@ public static partial class AssetAuditor
         }
         files.Sort((left, right) => string.CompareOrdinal(left.Path, right.Path));
         return files;
+    }
+
+    // EnumerationOptions.MaxRecursionDepth does not exist in netstandard2.1, so the depth limit is applied here.
+    private static IEnumerable<string> Walk(string root, EnumerationOptions enumeration)
+    {
+        var pending = new Stack<(string Directory, int Depth)>();
+        pending.Push((root, 0));
+        while (pending.Count > 0)
+        {
+            var (directory, depth) = pending.Pop();
+            foreach (var file in Directory.EnumerateFiles(directory, "*", enumeration))
+            {
+                yield return file;
+            }
+            if (depth >= MaxDirectoryDepth)
+            {
+                continue;
+            }
+            foreach (var child in Directory.EnumerateDirectories(directory, "*", enumeration))
+            {
+                pending.Push((child, depth + 1));
+            }
+        }
     }
 
     private static bool IsHiddenByUnity(string relative)
@@ -386,7 +413,7 @@ public static partial class AssetAuditor
             lineNumber++;
             if (declaredGuid is null)
             {
-                var guidMatch = MetaGuidLine().Match(line);
+                var guidMatch = MetaGuidLine.Match(line);
                 if (guidMatch.Success)
                 {
                     declaredGuid = guidMatch.Groups["g"].Value.ToLowerInvariant();
@@ -394,7 +421,7 @@ public static partial class AssetAuditor
                 }
             }
 
-            var setting = TextureSettingLine().Match(line);
+            var setting = TextureSettingLine.Match(line);
             if (!setting.Success)
             {
                 continue;
@@ -462,7 +489,7 @@ public static partial class AssetAuditor
                 continue;
             }
             seen.Clear();
-            foreach (Match match in GuidReference().Matches(line))
+            foreach (Match match in GuidReference.Matches(line))
             {
                 var found = match.Groups["g"].Value.ToLowerInvariant();
                 if (seen.Add(found))
