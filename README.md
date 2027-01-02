@@ -1,5 +1,7 @@
 # unity-asset-auditor
 
+> **Level: L2.** Tested on 2027-01-01 with Unity 6000.3.27f1 with URP, on Windows. CI does not run the engine. Cases, results and limits: [evidence/2027-01-01](evidence/2027-01-01/README.md).
+
 Audits a Unity project from its text files: textures larger than a configured size, textures without compression, and `guid:` references to assets that no `.meta` file declares. The audit runs in CI without a Unity installation, because Unity stores these facts in `.meta`, scene and prefab files.
 
 ## Installation
